@@ -1,111 +1,48 @@
-import {
-  Orbit,
-  BrainCircuit,
-  Telescope,
-  ListChecks,
-  NotebookPen,
-  Activity,
-  Calculator,
-  CircleHelp,
-  Settings2,
-  PanelLeft,
-  SquarePen,
-} from "lucide-react";
-import { IconButton } from "./IconButton";
-export function Navigation({
-  command,
-  disabled,
-  toggle,
-  settings,
-  reset,
-}: {
-  disabled: boolean;
-  command: (value: string) => void;
-  toggle: () => void;
-  settings: () => void;
-  reset: () => void;
-}) {
-  return (
-    <aside className="flex flex-col">
-      <div className="brand flex items-center">
-        <svg
-          width="36"
-          height="40"
-          viewBox="0 0 36 40"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M18 2 34 11v18l-16 9L2 29V11Z"
-            stroke="currentColor"
-            strokeWidth="1.7"
-          />
-          <path
-            d="M10 14h14v11l-6 3.5-6-3.5v-4"
-            stroke="currentColor"
-            strokeWidth="3"
-          />
-        </svg>
-        <strong>J.A.R.V.I.S.</strong>
-      </div>
-      <nav className="flex flex-col gap-2">
-        <button onClick={reset} title="New chat" aria-label="New chat">
-          <SquarePen />
-          <span>New chat</span>
-        </button>
-        <div className="selected" aria-current="page" title="Mission Control">
-          <Orbit />
-          <span>Mission Control</span>
-        </div>
-        <small>LOCAL TOOLS</small>
-        {(
-          [
-            ["Calculator", Calculator, "/calc "],
-            ["System", Activity, "/system"],
-            ["Tasks", ListChecks, "/tasks"],
-            ["Notes", NotebookPen, "/notes"],
-            ["Commands", CircleHelp, "/help"],
-          ] as const
-        ).map(([name, Icon, value]) => (
-          <button
-            key={name}
-            disabled={disabled}
-            aria-label={name}
-            title={name}
-            onClick={() => command(value)}
-          >
-            <Icon />
-            <span>{name}</span>
-          </button>
-        ))}
-        {(
-          [
-            ["Memory", BrainCircuit],
-            ["Research", Telescope],
-          ] as const
-        ).map(([name, Icon]) => (
-          <button
-            key={name}
-            disabled
-            title={name + " · Coming soon"}
-            aria-label={name + " coming soon"}
-          >
-            <Icon />
-            <span>{name}</span>
-            <b>SOON</b>
-          </button>
-        ))}
-      </nav>
-      <footer className="mt-auto">
-        <button onClick={settings} title="Settings" aria-label="Settings">
-          <Settings2 />
-          <span>Settings</span>
-        </button>
-        <IconButton label={"Collapse sidebar"} onClick={toggle}>
-          <PanelLeft />
-          <span>Collapse sidebar</span>
-        </IconButton>
-      </footer>
-    </aside>
-  );
+import {useEffect,useState} from 'react'
+import {Cpu,MemoryStick,Timer,ListChecks,NotebookPen,Calculator,BookOpen,ChevronRight,Activity,PanelLeftClose} from 'lucide-react'
+import {IconButton} from './IconButton'
+import {desktop} from '../chat/desktop'
+type Snapshot={samples:number[];free:number;total:number;uptime:number;cores:number;model:string}
+function Telemetry({active}:{active:boolean}){
+ const [data,set]=useState<Snapshot>()
+ useEffect(()=>{
+ if(!active||desktop||!window.matchMedia){set(undefined);return}
+ const life=new AbortController()
+ async function sample(){
+ try{
+ const res=await fetch('/api/telemetry',{headers:{'X-Jarvis':'local'},signal:AbortSignal.any([life.signal,AbortSignal.timeout(1800)])})
+ if(!res.ok)throw Error()
+ const result=await res.json()
+ if(!life.signal.aborted)set(result)
+ }catch{if(!life.signal.aborted)set(undefined)}
+ }
+ void sample()
+ const timer=setInterval(sample,2000)
+ return ()=>{life.abort();clearInterval(timer)}
+ },[active])
+ const samples=data?.samples??[]
+ const points=samples.map((n,i)=>[216-(samples.length-i-1)*4.5,58-.56*n].join(',')).join(' ')
+ const pct=data?.total?100*(1-data.free/data.total):null
+ return <div className="readings">
+ <div className="metric"><Cpu/>CPU usage<strong>{samples.length?samples.at(-1)+'%':'—'}</strong></div>
+ <svg className="trace" viewBox="0 0 216 60" preserveAspectRatio="none" aria-label="Recent CPU usage, 0 to 100 percent">
+ <defs><linearGradient id="area" x2="0" y2="1"><stop stopColor="#21cfff" stopOpacity=".4"/><stop offset="1" stopColor="#21cfff" stopOpacity=".03"/></linearGradient></defs>
+ {samples.length>0&&<><polygon points={points+' 216,60 '+(216-(samples.length-1)*4.5)+',60'} fill="url(#area)"/><polyline points={points} fill="none" stroke="var(--cyan)" strokeWidth="1.5"/><circle cx="216" cy={58-.56*samples.at(-1)!} r="2.5" fill="var(--cyan)"/></>}
+ </svg>
+ <p>{data?.model?.split(' w/')[0]??'Sampling unavailable'}</p>
+ <div className="metric"><MemoryStick/>Memory<strong>{pct!==null?Math.round(pct)+'%':'—'}</strong></div>
+ <div className="meter"><div style={{width:(pct??0)+'%'}}/></div>
+ <p>{data&&pct!==null?((data.total-data.free)/2**30).toFixed(1)+' / '+(data.total/2**30).toFixed(1)+' GiB':'Unavailable'}</p>
+ <div className="metric"><Timer/>Uptime<strong>{data?Math.floor(data.uptime/3600)+'h '+Math.floor(data.uptime/60%60)+'m':'—'}</strong></div>
+ </div>
+}
+export function Navigation({command,disabled,toggle,active}:{command:(v:string)=>void;disabled:boolean;toggle:()=>void;active:boolean}){
+ return <aside>
+ <div className="bar"><button disabled={disabled} aria-label="System" onClick={()=>command('/system')}><Activity/>System</button><IconButton label="Collapse sidebar" onClick={toggle}><PanelLeftClose/></IconButton></div>
+ <Telemetry active={active}/>
+ <nav><small>Workspace</small>
+ {([['Tasks',ListChecks,'/tasks'],['Notes',NotebookPen,'/notes'],['Calculator',Calculator,'/calc '],['Commands',BookOpen,'/help']] as const).map(([name,Icon,value])=>
+ <button key={name} disabled={disabled} onClick={()=>command(value)}><Icon/>{name}<ChevronRight/></button>)}
+ </nav>
+ </aside>
 }
