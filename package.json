@@ -13,11 +13,15 @@
     "check:browser": "node scripts/check.mjs",
     "format": "prettier --write src scripts server shared package.json tsconfig*.json *.ts *.js index.html",
     "dev:web": "node scripts/dev.mjs web",
-    "dev:api": "node scripts/dev.mjs api"
+    "dev:api": "node scripts/dev.mjs api",
+    "desktop:dev": "npm run build && node scripts/desktop.mjs dev",
+    "desktop:build": "npm run build && node scripts/desktop.mjs build",
+    "check:sidecar": "node scripts/check-sidecar.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/manrope": "5.3.2",
+    "@tauri-apps/api": "2.13.0",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -25,6 +29,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "2.13.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

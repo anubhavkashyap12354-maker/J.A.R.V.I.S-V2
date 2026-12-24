@@ -1,4 +1,4 @@
-# J.A.R.V.I.S. V2 | Phase 1C
+# J.A.R.V.I.S. V2 | Phase 2B in progress
 
 Mission Control runs local commands and streams scripted conversation from a Node.js backend. Routing is deterministic. No model, external service, database or billing is involved.
 
@@ -45,4 +45,17 @@ Run npm.cmd run followed by the script name.
 | preview | Static frontend only, no API proxy |
 | format | Prettier |
 
-See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Windows packaging, persistent memory, 3D, voice, research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
+See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Native packaging is blocked by Windows Application Control. Persistent memory, 3D, voice, research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
+
+
+## Native Windows work | Phase 2B
+
+**No installer or native executable has been produced.** Windows Code Integrity event 3077 / OS error 4551 prevented Rust dependency build scripts from running. The browser workflow above remains functional. Keep security protections enabled. Continue native verification in an authorized Windows development environment where the toolchain and its build scripts can run.
+
+Use Windows x64 with Evergreen WebView2, MSVC x64 build tools, Windows SDK 26100, Rust stable MSVC with Cargo, Node 24 with its adjacent LICENSE and npm. After a fresh checkout restore dependencies via npm.cmd ci. The desktop scripts add the default per-user Cargo directory to their own PATH and stage the runtime and compiled backend before starting Tauri. The installed design uses the bundled runtime and standard Windows frame. There is no auto-start or updater.
+
+    npm.cmd run desktop:dev
+    npm.cmd run desktop:build
+    npm.cmd run check:sidecar
+
+Dev uses built frontend assets without watch. Rebuild after edits. check:sidecar requires staged binaries from a desktop build attempt. It tests Node without Tauri. Once a release build succeeds, the proposed current-user NSIS installer should be under src-tauri/target/release/bundle/nsis/. Verify its actual path and signature first. Unsigned installers may trigger reputation warnings. Follow Windows policy. Do not override a block. On an approved test system, install for the current user, launch from Start, exit through Quit, and remove via Settings > Apps > Installed apps. Confirm the installed files and processes are removed. See docs/progress.md for outstanding test gates.

@@ -1,0 +1,37 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "J.A.R.V.I.S. V2",
+  "version": "0.1.0",
+  "identifier": "local.jarvis.v2",
+  "build": { "frontendDist": "../dist" },
+  "app": {
+    "windows": [
+      {
+        "title": "J.A.R.V.I.S. V2",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 860,
+        "minHeight": 600,
+        "center": true,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "externalBin": ["binaries/jarvis-node"],
+    "resources": {
+      "../dist-server/": "backend/",
+      "../.cache/runtime-license.txt": "node-LICENSE.txt"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "skip" },
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

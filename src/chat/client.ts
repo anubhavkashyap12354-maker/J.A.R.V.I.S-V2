@@ -1,8 +1,10 @@
+import { desktop, online, clearNative, nativeStream } from "./desktop";
 import { budget, type Exchange, type Event } from "../../shared/protocol";
 import type { Provider } from "./types";
 const headers = { "X-Jarvis": "local", "Content-Type": "application/json" };
 export async function health(signal: AbortSignal) {
   try {
+    if (desktop) return await online();
     const res = await fetch("/api/health", {
       headers,
       signal,
@@ -58,6 +60,10 @@ let conversation = crypto.randomUUID();
 export function clearRemote() {
   const old = conversation;
   conversation = crypto.randomUUID();
+  if (desktop) {
+    void clearNative(old).catch(() => {});
+    return;
+  }
   void fetch("/api/chat/clear", {
     method: "POST",
     headers,
@@ -72,6 +78,15 @@ export const stream: Provider = async function* (turns, signal) {
     remaining -= prompt.length + answer.length;
     if (remaining < 0) break;
     context.unshift({ prompt, answer });
+  }
+  if (desktop) {
+    yield* decode(
+      nativeStream(
+        { conversation, provider: "demo", context },
+        AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      ),
+    );
+    return;
   }
   const res = await fetch("/api/chat/stream", {
     method: "POST",

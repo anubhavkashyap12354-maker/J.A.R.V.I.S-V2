@@ -1,3 +1,5 @@
+import { desktop, reconnect, hideWindow } from "./chat/desktop";
+import { PanelBottomClose } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   ArrowUp,
@@ -78,6 +80,20 @@ export function App() {
             </button>
           )}
           <h1>Mission Control</h1>
+          {desktop && (
+            <IconButton label="Hide to tray" onClick={() => void hideWindow()}>
+              <PanelBottomClose />
+            </IconButton>
+          )}
+          {desktop && connected === false && (
+            <button
+              className="chip"
+              title="Temporary tasks and notes are lost if the backend exits"
+              onClick={() => void reconnect().catch(() => {})}
+            >
+              Reconnect
+            </button>
+          )}
           <small className="ml-auto">
             {connected === null
               ? "Connecting…"
