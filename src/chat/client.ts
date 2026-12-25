@@ -71,7 +71,7 @@ export function clearRemote() {
     signal: AbortSignal.timeout(3000),
   }).catch(() => {});
 }
-export const stream: Provider = async function* (turns, signal) {
+export const stream: Provider = async function* (turns, signal, onTool) {
   const context: Exchange[] = [];
   let remaining = budget;
   for (const { prompt, answer } of turns.filter((t) => !t.tool).reverse()) {
@@ -95,5 +95,6 @@ export const stream: Provider = async function* (turns, signal) {
     body: JSON.stringify({ conversation, provider: "demo", context }),
   });
   if (!res.ok || !res.body) throw Error("Unavailable");
+  if (res.headers.get("x-jarvis-route") === "tool") onTool?.();
   yield* decode(res.body);
 };

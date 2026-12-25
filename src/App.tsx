@@ -12,7 +12,20 @@ import {
 } from "lucide-react";
 import { Navigation } from "./ui/Navigation";
 import { Settings, defaults } from "./ui/Settings";
-import { Core } from "./ui/Core";
+import { Visualizer } from "./ui/Visualizer";
+import { activity } from "./ui/activity";
+import { useEffect } from "react";
+import {
+  PanelLeftOpen,
+  History,
+  SquarePen,
+  Settings2,
+  Focus,
+  MessageSquare,
+  ArrowUpRight,
+  X,
+  AudioLines,
+} from "lucide-react";
 import { IconButton } from "./ui/IconButton";
 import { Conversation } from "./chat/Conversation";
 import { useChat } from "./chat/useChat";
@@ -34,112 +47,204 @@ export function App() {
   const disabled = chat.busy || connected === false;
   function command(value: string) {
     if (disabled) return;
+    showHistory(false);
     if (value.endsWith(" ")) {
       setDraft((old) => value + old.slice(0, limit - value.length));
     } else chat.submit(value);
     input.current?.focus();
   }
   function reset() {
+    showHistory(false);
     chat.clear();
     clearRemote();
     setDraft("");
     input.current?.focus();
   }
   function send(text: string) {
-    if (connected !== false && chat.submit(text)) setDraft("");
+    if (connected !== false && chat.submit(text)) {
+      setDraft("");
+      showHistory(false);
+    }
     input.current?.focus();
   }
+  const [mode, modeSet] = useState<"main" | "focus" | "expanded">("main");
+  const [history, showHistory] = useState(false);
+  const [done, settle] = useState(0);
+  const last = chat.turns.at(-1);
+  useEffect(() => {
+    if (last?.phase !== "idle") return;
+    const timer = setTimeout(() => settle(last.id), 1800);
+    return () => clearTimeout(timer);
+  }, [last]);
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !settings) {
+        if (history) showHistory(false);
+        else modeSet("main");
+      }
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [settings, history]);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (last?.phase !== "idle" || !last.tool) return;
+    const timer = setTimeout(() => setShown(last.id), 550);
+    return () => clearTimeout(timer);
+  }, [last]);
+  const base = activity(connected, draft, last, done === last?.id);
+  const state =
+    base === "success" && last?.tool && shown !== last.id ? "executing" : base;
+  const sidebar = prefs.sidebar && mode === "main";
   return (
     <div
-      className={
-        "shell " +
-        (prefs.sidebar ? "" : "compact ") +
-        (prefs.motion ? "still " : "") +
-        (hidden ? "paused " : "") +
-        prefs.intensity
-      }
+      className={[
+        "shell",
+        mode,
+        sidebar ? "" : "compact",
+        prefs.motion ? "still" : "",
+        hidden ? "paused" : "",
+        prefs.intensity,
+      ].join(" ")}
     >
-      {prefs.sidebar && (
-        <Navigation
-          command={command}
-          disabled={disabled}
-          toggle={() => change({ ...prefs, sidebar: false })}
-          settings={() => open(true)}
-          reset={reset}
-        />
-      )}
-      <main className="flex flex-col">
-        <header className="flex items-center">
-          {!prefs.sidebar && (
-            <button
-              className="restore"
-              aria-label="Expand sidebar"
-              onClick={() => change({ ...prefs, sidebar: true })}
-            >
-              ☰
-            </button>
-          )}
-          <h1>Mission Control</h1>
-          {desktop && (
-            <IconButton label="Hide to tray" onClick={() => void hideWindow()}>
-              <PanelBottomClose />
-            </IconButton>
-          )}
-          {desktop && connected === false && (
-            <button
-              className="chip"
-              title="Temporary tasks and notes are lost if the backend exits"
-              onClick={() => void reconnect().catch(() => {})}
-            >
-              Reconnect
-            </button>
-          )}
-          <small className="ml-auto">
-            {connected === null
-              ? "Connecting…"
-              : connected
-                ? "Backend connected"
-                : "Backend unavailable"}
-          </small>
-          <div
-            className={connected === false ? "status offline" : "status"}
-            role="status"
+      <header>
+        <span className="logo" aria-hidden="true" />
+        <strong>J.A.R.V.I.S.</strong>
+        <h1>Mission Control</h1>
+        <div className={"connection ml-auto " + (connected ? "online" : "")}>
+          <i />
+          {connected === null
+            ? "Connecting…"
+            : connected
+              ? "Backend connected"
+              : "Backend unavailable"}
+        </div>
+        {desktop && connected === false && (
+          <button
+            className="chip"
+            onClick={() => void reconnect().catch(() => {})}
           >
-            <i />
-            {connected === false
-              ? "Offline"
-              : chat.phase === "idle"
-                ? latest
-                  ? latest.error
-                    ? "Command error"
-                    : latest.challenge
-                      ? "Confirm action"
-                      : "Tool complete"
-                  : "Ready"
-                : chat.phase}
-          </div>
-          <small className="badge">DEMO MODE</small>
-          {!empty && (
-            <IconButton label="Clear conversation" onClick={reset}>
-              <Trash2 />
-            </IconButton>
-          )}
-        </header>
-        <section
-          className={
-            "workspace flex flex-col items-center " +
-            (empty ? "welcome" : "chat")
-          }
+            Reconnect
+          </button>
+        )}
+        <small className="badge">DEMO MODE</small>
+        {desktop && (
+          <IconButton label="Hide to tray" onClick={() => void hideWindow()}>
+            <PanelBottomClose />
+          </IconButton>
+        )}
+        <IconButton
+          label={mode === "focus" ? "Exit minimal mode" : "Minimal mode"}
+          onClick={() => modeSet(mode === "focus" ? "main" : "focus")}
         >
-          <div className="hero">
-            <Core phase={chat.phase} />
-            {empty && (
-              <>
-                <h2>
-                  How can I <em>assist?</em>
-                </h2>
-                <p>Choose a quick command or type your own.</p>
-                <div className="suggestions flex justify-center flex-wrap gap-3">
+          <Focus />
+        </IconButton>
+        <IconButton label="Settings" onClick={() => open(true)}>
+          <Settings2 />
+        </IconButton>
+      </header>
+      <main>
+        {sidebar && (
+          <Navigation
+            command={command}
+            disabled={disabled}
+            active={connected === true && !hidden}
+            toggle={() => change({ ...prefs, sidebar: false })}
+          />
+        )}
+        {!sidebar && mode === "main" && (
+          <IconButton
+            label="Expand sidebar"
+            onClick={() => change({ ...prefs, sidebar: true })}
+          >
+            <PanelLeftOpen />
+          </IconButton>
+        )}
+        {mode !== "focus" && (
+          <Visualizer
+            {...{
+              state,
+              phase: chat.phase,
+              expanded: mode === "expanded",
+              expand: () => modeSet(mode === "expanded" ? "main" : "expanded"),
+              paused: hidden || settings,
+              quality: prefs.graphics,
+              intensity: prefs.intensity,
+              still: prefs.motion,
+            }}
+          />
+        )}
+        {mode !== "expanded" && (
+          <section className="workspace">
+            <div className="bar">
+              <h2>
+                <MessageSquare />
+                Conversation
+              </h2>
+              <IconButton
+                label="Command history"
+                onClick={() => showHistory(!history)}
+              >
+                <History />
+              </IconButton>
+              <IconButton
+                label="New chat"
+                onClick={() => {
+                  reset();
+                  showHistory(false);
+                }}
+              >
+                <SquarePen />
+              </IconButton>
+              {!empty && (
+                <IconButton
+                  label="Clear conversation"
+                  onClick={() => {
+                    reset();
+                    showHistory(false);
+                  }}
+                >
+                  <Trash2 />
+                </IconButton>
+              )}
+            </div>
+            {history ? (
+              <div className="history">
+                <div className="bar">
+                  Command history
+                  <IconButton
+                    label="Close history"
+                    onClick={() => showHistory(false)}
+                  >
+                    <X />
+                  </IconButton>
+                </div>
+                <p>Choose a command to edit it before sending.</p>
+                {chat.turns.length === 0 && <p>No commands this session.</p>}
+                {[...chat.turns].reverse().map((t) => (
+                  <button
+                    key={t.id}
+                    disabled={t.prompt.startsWith("/confirm ")}
+                    onClick={() => {
+                      setDraft(t.prompt);
+                      showHistory(false);
+                      input.current?.focus();
+                    }}
+                  >
+                    {t.prompt.startsWith("/confirm ")
+                      ? "Confirm action"
+                      : t.prompt}
+                  </button>
+                ))}
+              </div>
+            ) : empty ? (
+              <div className="intro">
+                <div className="wave">
+                  <AudioLines />
+                </div>
+                <h2>How can I assist?</h2>
+                <p>Run a local command or try a simulated conversation.</p>
+                <div className="suggestions">
                   {(
                     [
                       ["Plan my day", CalendarDays],
@@ -148,79 +253,93 @@ export function App() {
                     ] as const
                   ).map(([label, Icon]) => (
                     <button
-                      className="chip"
                       key={label}
+                      className="chip"
                       disabled={connected === false}
                       onClick={() => send(label)}
                     >
                       <Icon />
                       {label}
+                      <ArrowUpRight />
                     </button>
                   ))}
                 </div>
-              </>
-            )}
-          </div>
-          {!empty && (
-            <Conversation
-              turns={chat.turns}
-              command={command}
-              disabled={disabled}
-            />
-          )}
-          <div className="dock">
-            <div className="composer flex items-center gap-3">
-              <Terminal className="terminal" />
-              <textarea
-                ref={input}
-                rows={1}
-                aria-label="Message"
-                value={draft}
-                maxLength={limit}
-                placeholder="Enter a command or ask a question…"
-                onChange={(e) => setDraft(e.target.value.slice(0, limit))}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    if (!e.repeat) send(draft);
-                  }
-                }}
+              </div>
+            ) : (
+              <Conversation
+                turns={chat.turns}
+                command={command}
+                disabled={disabled}
               />
-              {draft.length >= 3500 && (
-                <small>
-                  {draft.length}/{limit}
-                </small>
-              )}
-              {chat.busy ? (
-                <IconButton
-                  key="stop"
-                  label="Stop generation"
-                  onClick={chat.stop}
-                >
-                  <Square fill="currentColor" />
-                </IconButton>
-              ) : (
-                <IconButton
-                  key="send"
-                  label="Send message"
-                  disabled={!draft.trim() || connected === false}
-                  onClick={() => send(draft)}
-                >
-                  <ArrowUp />
-                </IconButton>
-              )}
+            )}{" "}
+            <div className="dock">
+              <div className="composer flex items-center gap-3">
+                <Terminal className="terminal" />
+                <textarea
+                  ref={input}
+                  rows={1}
+                  aria-label="Message"
+                  value={draft}
+                  maxLength={limit}
+                  placeholder="Enter a command…"
+                  onChange={(e) => setDraft(e.target.value.slice(0, limit))}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      if (!e.repeat) send(draft);
+                    }
+                  }}
+                />
+                {draft.length >= 3500 && (
+                  <small>
+                    {draft.length}/{limit}
+                  </small>
+                )}
+                {chat.busy ? (
+                  <IconButton
+                    key="stop"
+                    label="Stop generation"
+                    onClick={chat.stop}
+                  >
+                    <Square fill="currentColor" />
+                  </IconButton>
+                ) : (
+                  <IconButton
+                    key="send"
+                    label="Send message"
+                    disabled={!draft.trim() || connected === false}
+                    onClick={() => send(draft)}
+                  >
+                    <ArrowUp />
+                  </IconButton>
+                )}
+              </div>
+              <div className="helper">
+                <span role="status">
+                  {connected === false
+                    ? "Offline"
+                    : chat.phase === "idle"
+                      ? latest
+                        ? latest.error
+                          ? "Command error"
+                          : latest.challenge
+                            ? "Confirm action"
+                            : "Tool complete"
+                        : "Ready"
+                      : chat.phase}
+                </span>
+                <span title="Chat is simulated. Local tools use real data.">
+                  Shift + Enter for newline
+                </span>
+              </div>
             </div>
-            <p>
-              Local tools · Simulated chat · Tasks and notes clear on backend
-              restart
-            </p>
-          </div>
-        </section>
-      </main>
+          </section>
+        )}
+      </main>{" "}
       {settings && (
         <Settings
           prefs={prefs}

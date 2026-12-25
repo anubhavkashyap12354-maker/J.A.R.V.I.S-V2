@@ -5,10 +5,12 @@ export type Turn = {
   prompt: string;
   answer: string;
   tool?: ToolResult;
+  executing?: boolean;
   phase: Phase;
 };
 export type Provider = (
   context: readonly Turn[],
   signal: AbortSignal,
+  onTool?: () => void,
 ) => AsyncIterable<string | ToolResult>;
 export { limit, historyLimit } from "../../shared/protocol";

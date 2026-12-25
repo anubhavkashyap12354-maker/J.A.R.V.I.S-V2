@@ -1,4 +1,4 @@
-# Local architecture | Phase 1C
+# Local architecture | Phase 3 browser and earlier decisions
 
 App → useChat → src/chat/client.ts → Vite proxy → server/api.ts → validation → Orchestrator → command router → tool executor or provider registry → scripted demo.
 
@@ -88,3 +88,18 @@ The implemented flow differs from the initial Rust HTTP proxy design. Rust owns 
 src-tauri/src/host.rs starts the fixed executable with a cleared environment except SystemRoot. Startup is gated by a private pipe rather than suspended process creation. Before sending start, the owner assigns the child to a Windows kill-on-close job. Failed assignment kills the child. Startup has a 10-second child deadline and 11-second host watchdog. The host checks epochs before delivering events. EOF fails outstanding streams and makes manual reconnect available. Dropping the host closes stdin for graceful shutdown and waits up to three seconds before terminating the owned child. Native supervision, tray, IPC and packaging are source-level designs pending compilation and Windows testing.
 
 scripts/check-desktop.mjs and scripts/test-native.ps1 are opt-in QA harnesses only. They target the release or hash-matched installed app, create a test-only WebView2 data folder and loopback debugging session, and intentionally stop only the test sidecar and host to check recovery and containment. They are not included in the desktop resources. The shared UI scenarios include both viewport sizes. Offline emulation in the harness should be supplemented with an actual offline cold start.
+
+## Phase 3 | Browser Mission Control
+
+    App → useChat → local proxy → paired Node API → command router → local tools or scripted stream
+     ├─ Navigation → GET /api/telemetry → OS counters
+     └─ activity → Visualizer → lazy Scene → Fiber → Three.js → WebGL2
+                            └─ SVG fallback
+
+The visible system panel polls every two seconds. The server derives utilization from idle and total CPU time deltas, discards stale intervals and bounds history to 48 readings. Memory and uptime come from the host. Pairing stays in the proxy. Native telemetry would need a corresponding IPC path. The Tauri host is unchanged and WebView2 remains untested.
+
+The draft drives receiving. Request dispatch drives processing. X-Jarvis-Route identifies tool activity, including a brief visible indication for fast commands. Streamed scripted text drives simulated generation. Challenges, completion, cancellation, errors and lost connectivity use the actual turn and health status. The state label complements color and speed. History fills the composer without submitting it.
+
+Scene.tsx uses a procedural sphere shader, rotating orbit geometry, shared satellite meshes, point clouds, network lines and eased camera movement. Three.js 0.188.0 and React Three Fiber 9.8.2 supply the renderer. @types/three 0.188.0 is development-only. No Drei helpers or remote assets are needed.
+
+Low, Balanced and High cap particles per layer at 600, 1600 and 3200 and pixel ratio at 1, 1.35 and 1.75. The controller steps down below 35 FPS and recovers above 55 up to the selected ceiling. Hidden views suspend rendering. Reduced motion renders on demand. Missing WebGL2 or context loss leaves a 2D core and working conversation.

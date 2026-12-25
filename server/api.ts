@@ -1,3 +1,5 @@
+import { telemetry } from "./telemetry.ts";
+import { route } from "./tools/router.ts";
 import { createServer, type ServerResponse } from "node:http";
 import { apiPort, host, webPort, deadline } from "./config.ts";
 import { BadRequest, read, validate, clearId } from "./validation.ts";
@@ -18,6 +20,7 @@ export function makeApi({
   web = webPort,
   token = "",
 } = {}) {
+  const snapshot = telemetry();
   const service = new Orchestrator(registry, timeout);
   const server = createServer(
     {
@@ -42,7 +45,10 @@ export function makeApi({
         )
           throw new BadRequest(403);
         const path = req.url;
-        const get = path === "/api/health" || path === "/api/providers";
+        const get =
+          path === "/api/telemetry" ||
+          path === "/api/health" ||
+          path === "/api/providers";
         if (!get && path !== "/api/chat/stream" && path !== "/api/chat/clear")
           throw new BadRequest(404);
         if (req.method !== (get ? "GET" : "POST")) throw new BadRequest(405);
@@ -52,7 +58,9 @@ export function makeApi({
             200,
             path === "/api/health"
               ? { available: true, version: pkg.version, status: "operational" }
-              : registry.list(),
+              : path === "/api/telemetry"
+                ? snapshot()
+                : registry.list(),
           );
           return;
         }
@@ -63,11 +71,21 @@ export function makeApi({
           return;
         }
         const chat = validate(body);
+        if (route(chat.context.at(-1)!.prompt))
+          res.setHeader("X-Jarvis-Route", "tool");
         res.writeHead(200, {
           "Content-Type": "application/x-ndjson; charset=utf-8",
         });
         for await (const event of service.run(chat, controller.signal)) {
           if (res.destroyed) break;
+          if (event.type === "tool" && event.result.id === "system") {
+            const utilization = event.result.metrics?.find(
+              ([key]) => key === "CPU utilization",
+            );
+            const current = snapshot().samples.at(-1);
+            if (utilization && current !== undefined)
+              utilization[1] = current + "% (sampled)";
+          }
           res.write(JSON.stringify(event) + "\n");
         }
         res.end();

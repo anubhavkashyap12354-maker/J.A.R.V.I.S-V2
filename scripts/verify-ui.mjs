@@ -10,12 +10,27 @@ export async function verifyUI(page, open, server, prefix = "") {
     await button("Plan my day").waitFor();
     await page.getByText("Backend connected").waitFor();
     await page.evaluate(() => document.fonts.ready);
-    assert(
-      await page
-        .locator(".core .spin")
-        .first()
-        .evaluate((el) => getComputedStyle(el).animationName !== "none"),
+    await page.waitForFunction(
+      () => Number(document.querySelector("canvas")?.dataset.frames) > 5,
     );
+    const perf = await page.evaluate(async () => {
+      const c = document.querySelector("canvas"),
+        g = c.getContext("webgl2");
+      const renderer = g.getParameter(
+        g.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ??
+          g.RENDERER,
+      );
+      const start = performance.now(),
+        n = Number(c.dataset.frames);
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      return {
+        renderer,
+        frames: Number(c.dataset.frames) - n,
+        ms: performance.now() - start,
+        quality: document.querySelector("[data-quality]")?.dataset.quality,
+      };
+    });
+    console.log(width, perf);
     assert(
       await page.evaluate(() =>
         ["body", "aside", ".workspace", ".dock"].every((s) => {
@@ -31,10 +46,12 @@ export async function verifyUI(page, open, server, prefix = "") {
       path: "docs/screenshots/" + prefix + "home-" + width + ".png",
     });
     await button("Plan my day").click();
-    await page.locator(".streaming").waitFor();
+    await page.locator('[data-state="processing"]').waitFor();
+    await page.locator('[data-state="generating"]').waitFor();
     await page.getByText(/Start with/).waitFor();
     await button("Stop generation").click();
     await page.getByText("Generation stopped").waitFor();
+    await page.locator('[data-state="cancelled"]').waitFor();
     await new Promise((r) => setTimeout(r, 200));
     if (server) assert.equal(server.service.size, 0);
     await page.getByRole("textbox").fill("Brainstorm ideas");
@@ -45,15 +62,12 @@ export async function verifyUI(page, open, server, prefix = "") {
       path: "docs/screenshots/" + prefix + "chat-" + width + ".png",
     });
     await button("Settings").click();
-    await page.getByRole("combobox").selectOption("High");
+    await page.getByLabel("Animation intensity").selectOption("High");
     await page.getByLabel("Reduced motion").check();
     await page.getByLabel("Show sidebar").uncheck();
     await page.locator(".still.High.compact").waitFor();
     assert.equal(
-      await page
-        .locator(".core .spin")
-        .first()
-        .evaluate((el) => getComputedStyle(el).animationPlayState),
+      await page.locator(".visual").getAttribute("data-motion"),
       "paused",
     );
     await button("Reset conversation").click();
@@ -82,6 +96,7 @@ export async function verifyUI(page, open, server, prefix = "") {
     await latest.getByText("Complete").click();
     await latest.getByText("Reopen").waitFor();
     await latest.getByText("Clear tasks").click();
+    await page.locator('[data-state="confirmation"]').waitFor();
     await latest.getByText("Cancel").click();
     await latest.getByText("No action taken.").waitFor();
     await button("Tasks").click();

@@ -44,7 +44,10 @@ export async function start(
                   return;
                 }
                 // A failed health probe is a normal disconnected state.
-                if (req.url === "/api/health" && req.method === "GET") {
+                if (
+                  ["/api/health", "/api/telemetry"].includes(req.url) &&
+                  req.method === "GET"
+                ) {
                   if (
                     (req.headers.origin &&
                       req.headers.origin !== "http://" + host + ":" + web) ||
@@ -57,7 +60,7 @@ export async function start(
                   }
                   try {
                     const probe = await fetch(
-                      "http://" + host + ":" + port + "/api/health",
+                      "http://" + host + ":" + port + req.url,
                       {
                         headers: { "x-launch": token, "x-jarvis": "local" },
                         signal: AbortSignal.timeout(1200),

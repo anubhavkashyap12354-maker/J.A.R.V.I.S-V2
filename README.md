@@ -1,6 +1,12 @@
-# J.A.R.V.I.S. V2 | Phase 2B in progress
+# J.A.R.V.I.S. V2 | Phase 3 browser Mission Control
 
 Mission Control runs local commands and streams scripted conversation from a Node.js backend. Routing is deterministic. No model, external service, database or billing is involved.
+
+## Mission Control
+
+Drag the core or focus it and use the arrow keys. Expand it from the panel corner or use minimal mode in the header for conversation alone. Escape restores the workspace. Settings controls the graphics ceiling and motion. Command history restores text for review before submission. Tasks and notes live in backend memory and reset on restart.
+
+Start with /help. See [verification and screenshots](docs/progress.md) and [architecture](docs/architecture.md). Native compilation, execution and installer generation remain deferred under Windows Application Control. Use the browser workflow below.
 
 ## Launch on Windows
 
@@ -25,7 +31,7 @@ Use the sidebar, type /help or send one command at a time. Replace ID with a pos
 | Notes | /note add Blue ocean, /notes, /note get ID, /note search ocean, /note delete ID |
 | Scripted demo | Plan my day, Brainstorm ideas, Show capabilities, /error |
 
-Percent divides the preceding value by 100. Use 200 * 1.1 for a 10% increase. Calculations use floating-point numbers, with 160 characters, 64 tokens, 16 nesting levels, absolute exponent up to 100 and nonzero magnitudes from 1e-12 to 1e12. CPU utilization is explicitly unavailable. Other metrics are point-in-time readings.
+Percent divides the preceding value by 100. Use 200 * 1.1 for a 10% increase. Calculations use floating-point numbers, with 160 characters, 64 tokens, 16 nesting levels, absolute exponent up to 100 and nonzero magnitudes from 1e-12 to 1e12. The browser displays CPU utilization after two valid samples. Other metrics are point-in-time readings.
 
 Enter sends, Shift+Enter inserts a line, Stop interrupts streaming. Settings adjusts motion and sidebar visibility. Chat reset, trash and New chat clear the transcript. Historical results are snapshots. Only the newest result has management controls.
 

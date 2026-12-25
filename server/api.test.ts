@@ -244,3 +244,13 @@ it("streams real tool results over HTTP and rejects forged approval", async () =
     result: { items: [{ text: "verify" }] },
   });
 });
+it("keeps telemetry behind local access controls and returns measured values", async () => {
+  expect((await fetch(url + "telemetry")).status).toBe(403);
+  const response = await fetch(url + "telemetry", { headers });
+  expect(response.status).toBe(200);
+  const reading = await response.json();
+  expect(reading.total).toBeGreaterThan(0);
+  expect(reading.samples.length).toBeLessThanOrEqual(48);
+  expect(reading.free).toBeLessThanOrEqual(reading.total);
+  expect(reading.uptime).toBeGreaterThanOrEqual(0);
+});

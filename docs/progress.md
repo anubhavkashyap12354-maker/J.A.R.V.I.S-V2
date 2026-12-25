@@ -1,3 +1,21 @@
+# Resume here | Phase 3 browser Mission Control
+
+Phase 1 ff1e05badac2063ad6290d0cc1266bba65b19fba is preserved. Its child 055c2f3587a9fe5bc4c72236d9fdd54fddb73746 captures Phase 2B source and documentation. Windows Application Control blocked compilation. Native execution and installer generation remain unverified. Leave policy and native sources untouched.
+
+Phase 3 includes commits through cbde2ed plus working tree changes and new files. Preserve untracked files. Run git status before resuming. Use Node 24.20.0 and npm 11 from C:\Anubhav\J.A.R.V.I.S V2. On a fresh checkout with the complete changes run npm.cmd ci. Run npm.cmd run dev and open http://127.0.0.1:5173/ with port 5175 free. Try /help, /system and /calc 15% of 200. Ctrl+C stops both services and clears session tasks and notes. No external AI or credentials. Phase 4 has not started.
+
+## Verification
+
+Run npm.cmd run typecheck, npm.cmd run lint, npm.cmd test and npm.cmd run build. All passed with 53 tests across seven files including all 47 prior tests. Run npm.cmd run check:browser with Edge and ports 5174 and 5176 free to regenerate screenshots. It checks both layouts, command flows, cancellation, confirmation, backend recovery, graphics controls, reduced motion, fallback and history.
+
+Headless Edge used ANGLE D3D11 on Radeon 780M. Balanced idle frame-loop measurements were 480 frames in 8004.8 ms at 1280×720 (60.0 FPS) and 476 in 8002 ms at 1920×1200 (59.5 FPS). These short samples measure Fiber callbacks. Sustained load, display presentation and WebView2 performance remain unmeasured. Fiber emits a Three.Clock deprecation warning. Vite flags the deferred 930.69 kB scene chunk (245.62 kB gzip).
+
+Dependencies added 40,522,440 bytes before cache changes. Frontend and server builds total 1,367,348 bytes, up 948,232 bytes. Workspace measured 403,566,264 bytes including Git, caches and screenshots before final documentation, up 51,946,548 bytes. These figures exclude any future installer.
+
+[1280×720](screenshots/home-1280.png) · [1920×1200](screenshots/home-1920.png) · [Expanded](screenshots/expanded.png) · [Minimal](screenshots/minimal.png) · [Fallback](screenshots/fallback.png)
+
+## Historical record
+
 # Resume checkpoint | Phase 2B blocked during native compilation
 
 Use npm.cmd run dev and http://127.0.0.1:5173/. Enter /help. The API binds to 127.0.0.1:5175. Combined mode pairs automatically. Separate launchers now require a temporary local pairing step.
@@ -20,7 +38,7 @@ Phase 2A audit found Windows 11 x64, Node 24.20.0 and WebView2 ready. No Rust/Ca
 
 ## Phase 2B | resume here
 
-Base ff1e05badac2063ad6290d0cc1266bba65b19fba remains HEAD. Phase 2B edits and new files are in the working tree, not in that commit. Preserve the working tree including untracked sources before moving environments. Do not reset or clean. No remote. No Phase 3 work.
+The Phase 2B work was subsequently checkpointed at 055c2f3.
 
 Installed using one approved Microsoft UAC request: Build Tools 2022 17.14.38010.16, compiler 19.44.35230.0 (MSVC 14.44.35207), SDK 10.0.26100.0. User-level Rustup 1.29.4, rustc and cargo 1.101.0 x86_64-pc-windows-msvc. Rustup did not edit PATH. Node 24.20.0 and WebView2 159.0.4402.78 reused. Tauri API 2.13.0, CLI 2.13.1, Rust tauri 2.13.1, tauri-build 2.8.1, single-instance 2.5.5, serde_json 1.0.157, windows-sys 0.61.2. Cargo.lock is present and the offline Windows dependency tree resolved. Slow downloads were retried using the official Rust distribution and a temporary local relay for official crates.io downloads. No persistent custom registry configuration.
 

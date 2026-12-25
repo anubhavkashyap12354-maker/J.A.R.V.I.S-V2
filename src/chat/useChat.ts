@@ -20,7 +20,9 @@ export function useChat(provider: Provider) {
     setTurns(context);
     let answer = "";
     try {
-      for await (const chunk of provider(context, signal)) {
+      for await (const chunk of provider(context, signal, () => {
+        if (!signal.aborted) update(id, { executing: true });
+      })) {
         if (signal.aborted) return;
         if (typeof chunk !== "string") {
           update(id, { tool: chunk, answer: chunk.text, phase: "streaming" });

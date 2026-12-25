@@ -1,7 +1,13 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "./IconButton";
-export const defaults = { motion: false, sidebar: true, intensity: "Normal" };
+import type { Quality } from "./activity";
+export const defaults = {
+  graphics: "Balanced" as Quality,
+  motion: false,
+  sidebar: true,
+  intensity: "Normal",
+};
 type Preferences = typeof defaults;
 export function Settings({
   prefs,
@@ -35,6 +41,19 @@ export function Settings({
         >
           {["Low", "Normal", "High"].map((level) => (
             <option key={level}>{level}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Graphics quality
+        <select
+          value={prefs.graphics}
+          onChange={(e) =>
+            change({ ...prefs, graphics: e.target.value as Quality })
+          }
+        >
+          {["Low", "Balanced", "High"].map((q) => (
+            <option key={q}>{q}</option>
           ))}
         </select>
       </label>
