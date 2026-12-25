@@ -1,4 +1,14 @@
-# Resume here | Phase 3 browser Mission Control
+# Resume here | Phase 2B recovery paused for administrator review
+
+Phase 3 browser checkpoint 39bc3e82fed9d5df81fead721893c0ccfb44c3f2 includes the remaining 32 files. All 53 Vitest tests passed again. No push. Earlier working-tree notes below describe the pre-checkpoint state.
+
+Read-only recovery check found SmartAppControlState On and VerifiedAndReputablePolicyState 1. Code Integrity Operational event 3077 identifies VerifiedAndReputableDesktop on 24 December 2026 at 21:49:29. Both archived logs record OS error 4551. Cargo could not execute the quote 1.0.47 build script. Policy enumeration returned access denied. No new helper execution, policy changes or tool installs.
+
+Ask the Windows administrator to review that event and provide an approved interactive Windows x64 development host where Cargo-generated build scripts, test binaries, Tauri and the current-user installer may run under existing protections. See [Microsoft Smart App Control FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions) on individual app exceptions. Keep the 35 GiB allowance. Transfer tracked sources and lockfiles only if authorized. Follow the historical native checklist below after approval. Include the Phase 3 telemetry IPC path, verify tool activity signaling and measure WebView2 rendering at both resolutions. Native tests, screenshots, FPS, RAM, installer and installed size are pending.
+
+Logical file sizes after checkpoint were 408,441,377 bytes for the workspace, including 20,848,587 bytes of partial native target files and 93,381,448 bytes of staged runtime. Cargo, Rustup, Windows Kits 10, x86 Program Files Microsoft Visual Studio and VS package cache totaled about 5.46 GiB outside the workspace. Shared files and hard links may affect disk allocation.
+
+## Phase 3 browser Mission Control
 
 Phase 1 ff1e05badac2063ad6290d0cc1266bba65b19fba is preserved. Its child 055c2f3587a9fe5bc4c72236d9fdd54fddb73746 captures Phase 2B source and documentation. Windows Application Control blocked compilation. Native execution and installer generation remain unverified. Leave policy and native sources untouched.
 
