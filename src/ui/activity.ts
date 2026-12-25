@@ -1,5 +1,12 @@
 import type { Turn } from "../chat/types";
 export const states = {
+  requesting: ["Microphone permission", "#ffc67a", 0.5],
+  listening: ["Listening", "#44ffba", 1.6],
+  transcribing: ["Transcribing", "#97baff", 2.3],
+  starting: ["Preparing speech", "#c5aeff", 1.1],
+  speaking: ["Speaking", "#d39cff", 1.85],
+  muted: ["Speech muted", "#8b9eb9", 0.45],
+  voiceError: ["Voice error", "#ff708c", 0.6],
   idle: ["Standby", "#53dcff", 1],
   receiving: ["Receiving input", "#98f8ff", 1.3],
   processing: ["Processing", "#b597ff", 2.3],

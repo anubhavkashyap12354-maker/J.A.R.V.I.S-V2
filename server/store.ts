@@ -56,7 +56,7 @@ function setting(key: string, fallback: number, max: number) {
 }
 const stamps =
   "created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP";
-const schema = `
+export const schema = `
 CREATE TABLE conversations(id TEXT PRIMARY KEY NOT NULL,title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 80),${stamps});
 CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT,conversation TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,role TEXT NOT NULL CHECK(role IN ('user','assistant')),text TEXT NOT NULL CHECK(length(text)<=4000),status TEXT NOT NULL CHECK(status IN ('pending','completed','cancelled','interrupted','failed')),${stamps});
 CREATE INDEX thread ON messages(conversation,id);
@@ -67,6 +67,12 @@ CREATE TABLE memories(id INTEGER PRIMARY KEY AUTOINCREMENT,text TEXT NOT NULL CH
 CREATE INDEX categories ON memories(category);
 CREATE TABLE preferences(name TEXT PRIMARY KEY NOT NULL,value INTEGER NOT NULL CHECK(value IN(0,1)),${stamps});
 PRAGMA user_version=1;`;
+const migration2 = `
+ALTER TABLE preferences RENAME TO old_preferences;
+CREATE TABLE preferences(name TEXT PRIMARY KEY NOT NULL,value ANY NOT NULL CHECK((name='history' AND value IN (0,1)) OR (name='voice' AND typeof(value)='text' AND length(value)<=1024)),${stamps}) STRICT;
+INSERT INTO preferences SELECT * FROM old_preferences;
+DROP TABLE old_preferences;
+PRAGMA user_version=2;`;
 const tables = [
   "memories",
   "tasks",
@@ -75,16 +81,17 @@ const tables = [
   "messages",
   "preferences",
 ] as const;
-function check(db: DatabaseSync) {
+function check(db: DatabaseSync, version = 2) {
   if (
     db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
     db.prepare("PRAGMA foreign_key_check").get() ||
-    db.prepare("PRAGMA user_version").get()?.user_version !== 1
+    db.prepare("PRAGMA user_version").get()?.user_version !== version
   )
     throw Error("Invalid archive");
   const reference = new DatabaseSync(":memory:");
   try {
     reference.exec(schema);
+    if (version === 2) reference.exec(migration2);
     const definitions = (conn: DatabaseSync) =>
       conn
         .prepare(
@@ -134,7 +141,13 @@ export class Store {
           throw Error("Unknown archive");
         this.tx(() => this.db.exec(schema));
       }
-      check(this.db);
+      if (this.one("PRAGMA user_version")?.user_version === 1) {
+        check(this.db, 1);
+        this.tx(() => {
+          this.db.exec(migration2);
+          check(this.db);
+        });
+      } else check(this.db);
       this.fts =
         fts &&
         !!this.one("SELECT sqlite_compileoption_used('ENABLE_FTS5') AS ok")?.ok;
@@ -327,7 +340,7 @@ export class Store {
       } else {
         const json = this.tx(() =>
           JSON.stringify({
-            version: 1,
+            version: 2,
             ...Object.fromEntries(
               tables.map((t) => [t, this.all("SELECT * FROM " + t)]),
             ),

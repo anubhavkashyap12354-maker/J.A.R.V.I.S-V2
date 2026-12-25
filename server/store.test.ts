@@ -31,11 +31,11 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 it("migrates once and refuses future versions", () => {
-  expect(s.one("PRAGMA user_version")?.user_version).toBe(1);
+  expect(s.one("PRAGMA user_version")?.user_version).toBe(2);
   expect(s.one("PRAGMA foreign_keys")?.foreign_keys).toBe(1);
   reopen();
   expect(s.one("PRAGMA integrity_check")?.integrity_check).toBe("ok");
-  s.db.exec("PRAGMA user_version=2");
+  s.db.exec("PRAGMA user_version=3");
   expect(() => reopen()).toThrow();
 });
 it("rolls transactions back and enforces foreign keys", () => {
@@ -232,5 +232,46 @@ it("keeps archive requests behind the same launch and origin checks", async () =
   } finally {
     server.close();
     server.closeAllConnections();
+  }
+});
+it("upgrades a v1 archive and preserves voice settings through reopening and backup", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { schema } = await import("./store.ts");
+  const { archive } = await import("./archive.ts");
+  const { defaults } = await import("../shared/voice.ts");
+  const old = new DatabaseSync(join(dir, "old.sqlite"));
+  old.exec(
+    schema +
+      "INSERT INTO preferences(name,value) VALUES('history',1); INSERT INTO tasks(text) VALUES('Keep');",
+  );
+  old.close();
+  let db = new Store(join(dir, "old.sqlite"));
+  const voice = (value?: unknown) =>
+    archive(
+      db,
+      new Orchestrator(new Registry(), 5000, db),
+      { action: "voice", value },
+      signal,
+    );
+  try {
+    expect(db.history).toBe(true);
+    expect(db.count("tasks")).toBe(1);
+    expect(voice()).toEqual(defaults);
+    const custom = {
+      ...defaults,
+      auto: true,
+      rate: 1.25,
+      voice: "Microsoft Zira - English (United States)",
+    };
+    expect(() => voice({ ...custom, deviceId: "private" })).toThrow();
+    voice(custom);
+    db.close();
+    db = new Store(join(dir, "old.sqlite"));
+    expect(voice()).toEqual(custom);
+    validateBackup(db.save("backup"));
+    db.clear();
+    expect(voice()).toEqual(defaults);
+  } finally {
+    db.close();
   }
 });

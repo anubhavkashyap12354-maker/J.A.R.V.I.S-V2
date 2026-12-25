@@ -1,4 +1,16 @@
-# Resume here | Phase 4 browser persistence verified
+# Resume here | Phase 5 browser voice verified with local recognition unavailable
+
+Phase 4 is checkpointed locally at eeec36ee062cb2bd45f5ef56ce7559d2656f636e on master. Phase 5 changes include new untracked files. Preserve them. No push or native compilation. Use npm.cmd run dev and http://127.0.0.1:5173/ then the waveform icon. Native Phase 2B remains deferred. No Phase 6 work.
+
+Edge 159.0.4402.78 reported English US, India and UK unavailable for local recognition. Chrome 159.0.8154.113 reported all three downloadable. No installation or cloud fallback. Both enumerated David, Mark and Zira as local Windows voices. With explicit approval, tested one default microphone stream in Edge and one local preview with browser networking disabled. Observed a live unmuted track and nonzero waveform bins. The track ended after 1.61 seconds. Speech synthesis entered speaking and returned to inactive. Listener audibility, real dictation accuracy and recognition latency remain unverified. Obtain permission before any further real-device tests.
+
+Passed typecheck, lint, Vitest (81 tests across nine files), production frontend and backend builds, npm.cmd run check:browser, node scripts/check-archive.mjs and node scripts/check-voice.mjs. The latter uses simulated recognition and synthesis for active states. The browser tests exercised editable transcripts, confirmation cancellation and preservation of the target task, automatic output, stop, graphics fallback, restart and archive recovery. One simulated listening run captured 300 frames in 5001.5 ms at 1280×720 Balanced. Idle samples measured 479 frames in 8002.6 ms at 1280×720 and 478 in 8003.8 ms at 1920×1200. These are short headless Edge frame-loop samples. The existing Three.js deprecation and Vite bundle-size warnings remain.
+
+Measured frontend 1,362,579 bytes and backend 62,773 bytes, up 21,927 bytes combined. No dependency or language pack additions. The live SQLite database grew from 57,344 to 65,536 bytes after v2 migration. Its temporary journal varies. Workspace 418,022,521 bytes including Git, screenshots and caches before final docs.
+
+[Voice controls](screenshots/voice-center.png) · [Wide controls](screenshots/voice-wide.png) · [Mock listening](screenshots/voice-listening.png) · [Mock transcription](screenshots/voice-transcribing.png) · [Mock output](screenshots/voice-speaking.png)
+
+## Historical Phase 4 browser persistence verification
 
 Working tree based on master acbe696. Preserve new files and screenshots along with tracked edits. No Phase 4 push. Launch npm.cmd run dev from the project root with Node 24.20.0, then open http://127.0.0.1:5173/ and choose Archive. Use /remember followed by non-sensitive text. Tasks, notes and memories now persist across restarts. Save simulated chats is off by default. Earlier temporary-storage statements below describe older versions.
 

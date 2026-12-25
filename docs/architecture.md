@@ -1,4 +1,21 @@
-# Local architecture | Phase 4
+# Local architecture | Phase 5
+
+## Voice interaction
+
+    Explicit button → local capability gate → microphone track
+        ├─ Web Audio analyser → waveform and Three.js sphere
+        └─ local recognizer → interim indication → editable draft
+    Send → existing command router and confirmation checks
+    Completed reply → optional local synthesis → speech events
+    Voice preferences → paired archive API → SQLite
+
+The browser provider in src/voice/providers.ts requires both processLocally support and an available response for the selected language with local processing required. Each dictation rechecks capability and sets processLocally before starting. There is no install call or remote fallback. Synthesis explicitly assigns a voice with localService true. This depends on the browser's declarations. See the [Web Speech API specification](https://webaudio.github.io/web-speech-api/).
+
+VoiceSession serializes input and output, rejects stale callbacks and stops on abort, errors, page hiding or a 45-second input timeout. Tracks and audio contexts are released. Final text is normalized and validated before draft insertion. Voice never submits or confirms a command. Auto-reading skips history loads, failures and confirmation prompts and limits output to 1500 characters. The wake-word interface reserves local, visible and explicitly opted-in activation with a disable method. There is no running wake-word service.
+
+The analyser measures time-domain RMS and 32 peak bins from 512 samples. The display samples about every 66 ms with the meter enabled. Reduced motion lowers the refresh rate and removes amplitude-driven scale. The speaking state is driven by utterance callbacks. Its color and motion are symbolic and do not measure speaker amplitude. Voice status remains visible without WebGL.
+
+## Phase 4 archive foundation
 
     Mission Control → paired Vite proxy → local Node HTTP API
       /api/chat/stream → Orchestrator → allowlisted tools or scripted stream
@@ -9,7 +26,7 @@
 
 Only the browser backend opens production storage. Test factories default to isolated in-memory databases. The restart check launches two sequential processes with the same unique temporary data directory. No client-supplied filesystem paths. Host, origin, local header, launch pairing, request size and method checks apply to archive operations. Tool permissions and session-bound single-use confirmation challenges guard deletes. The archive session uses a separate namespace. Stored text is rendered as text and never dispatched as a command. No automatic memory extraction.
 
-## Schema version 1
+## Schema version 2
 
 All six tables include UTC creation and update timestamps. Numeric record IDs use AUTOINCREMENT to avoid reuse. Tables and SQL identifiers come from fixed server choices. Data values are bound parameters.
 
@@ -20,9 +37,9 @@ All six tables include UTC creation and update timestamps. Numeric record IDs us
 | memories | Numeric ID, text, unique normalized text, indexed category and optional tag text |
 | tasks | Numeric ID, title text and constrained completion flag |
 | notes | Numeric ID and note text |
-| preferences | Unique name and boolean value, currently history opt-in |
+| preferences | History boolean and validated voice options stored as JSON |
 
-Startup migrates an empty database under BEGIN IMMEDIATE, verifies user_version, schema definitions, integrity and foreign keys, and rejects incompatible databases. One backend owns the file using exclusive SQLite locking. The API closes the store on server close. Synchronous access serializes operations. Larger exports and snapshots can briefly delay requests. Database page and record limits bound growth. FTS5 lives in memory and uses temporary triggers for updates. Search quotes prefix terms and binds the full expression. Fallback uses bound lower-case substring matching with SQLite's limited Unicode case folding.
+Startup verifies the original v1 schema and transactionally migrates the preferences table to STRICT with typed checks. History opt-in and other tables are preserved. Empty databases start from v1. Startup uses BEGIN IMMEDIATE, verifies user_version, schema definitions, integrity and foreign keys, and rejects incompatible databases. One backend owns the file using exclusive SQLite locking. The API closes the store on server close. Synchronous access serializes operations. Larger exports and snapshots can briefly delay requests. Database page and record limits bound growth. FTS5 lives in memory and uses temporary triggers for updates. Search quotes prefix terms and binds the full expression. Fallback uses bound lower-case substring matching with SQLite's limited Unicode case folding.
 
 Saving chat history is opt-in. A transaction inserts a user message and pending assistant row together. Terminal events finalize the reply, including partial cancelled text. On reopening, pending rows become interrupted. Tool calls and confirmation codes are excluded. Ten exchanges form a page. Selected prior chat is for display and continuation with a scripted provider.
 

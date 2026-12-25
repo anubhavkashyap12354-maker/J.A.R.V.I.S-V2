@@ -34,6 +34,7 @@ function available() {
   }
 }
 export function Visualizer({
+  level,
   state,
   phase,
   expanded,
@@ -43,6 +44,7 @@ export function Visualizer({
   intensity,
   still,
 }: {
+  level?: { current: number };
   state: Activity;
   phase: Phase;
   expanded: boolean;
@@ -123,6 +125,7 @@ export function Visualizer({
               <Scene
                 {...{
                   state,
+                  level,
                   expanded,
                   paused,
                   quality,

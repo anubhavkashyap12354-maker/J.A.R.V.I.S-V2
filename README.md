@@ -1,4 +1,4 @@
-# J.A.R.V.I.S. V2 | Phase 4 browser Mission Control
+# J.A.R.V.I.S. V2 | Phase 5 browser Mission Control
 
 Mission Control runs local commands and streams scripted conversation from a Node.js backend. Routing is deterministic. Storage uses the SQLite engine included with Node 24. No model, external service or billing is involved.
 
@@ -36,6 +36,18 @@ Percent divides the preceding value by 100. Use 200 * 1.1 for a 10% increase. Ca
 Enter sends, Shift+Enter inserts a line, Stop interrupts streaming. Settings adjusts motion and sidebar visibility. Chat reset, trash and New chat clear the transcript. Historical results are snapshots. Only the newest result has management controls.
 
 **Local storage** is shared across tabs of this backend and survives restarts. Each list holds 20 entries. Task titles are limited to 120 UTF-16 units, notes to 1,000 and search terms to 120. Read a note for its full text. Deletion and bulk clearing require Confirm within 60 seconds. Choose Cancel to keep the data. Earlier snapshots may still be visible until you reset the chat.
+
+## Voice Control Center
+
+Open the waveform icon beside Settings. Choose English (US, India or UK), check recognition availability and select a browser-reported local voice. Preview voice plays a short sample. Adjust speed, pitch or volume, enable reading new replies or mute speech. Automatic reading starts off. Stop speech interrupts playback. Audio may be heard by others.
+
+Test microphone explicitly requests permission, shows the input level and discovers inputs for this session. Click the waveform to cycle its display gain. Stop test releases the stream. Block microphone disables both dictation and testing in the app. Browser site permissions are controlled separately. No wake word, background listening, recording files, remote recognizer or model installer is included.
+
+When local recognition reports ready, start with an empty composer. Click Push to talk, speak, then use Finish dictation or wait for a final result. Cancel recording discards it. Review the editable draft and press Send. Examples include “Calculate seven times eight”, “What time is it?”, “Show system status”, “Add task Read chapter”, “Show my tasks”, “Take a note Blue ocean”, “Remember that I prefer metric units” and “Recall metric”. Deletions still require a separate confirmation. Ordinary conversation is simulated.
+
+If recognition is unavailable, keep typing. The tested Edge profile reported unavailable and Chrome reported downloadable for all three languages. No packs were installed. A microphone test can work independently of recognition. The local voice list depends on the browser and Windows profile.
+
+Voice preferences use SQLite. A selected device ID stays in the tab. Only submitted text enters the existing command, memory and optional history flows. Do not dictate secrets. Run `node scripts/check-voice.mjs` for an isolated simulated check without live microphone input or speaker playback.
 
 ## Memory Archive
 
@@ -79,7 +91,7 @@ Run npm.cmd run followed by the script name.
 | preview | Static frontend only, no API proxy |
 | format | Prettier |
 
-See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Native packaging is blocked by Windows Application Control. Voice, research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
+See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Native packaging is blocked by Windows Application Control. Research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
 
 
 ## Native Windows work | Phase 2B

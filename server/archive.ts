@@ -1,3 +1,5 @@
+import { defaults, validOptions } from "../shared/voice.ts";
+import { safe } from "./store.ts";
 import type { Store } from "./store.ts";
 import type { Orchestrator } from "./orchestrator.ts";
 import { BadRequest, identifier } from "./validation.ts";
@@ -27,6 +29,21 @@ export function archive(
   )
     throw new BadRequest();
   switch (action) {
+    case "voice": {
+      if (value !== undefined) {
+        if (!validOptions(value) || (value.voice && !safe(value.voice, 128)))
+          throw new BadRequest();
+        s.run(
+          "INSERT INTO preferences(name,value) VALUES('voice',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value,updated=CURRENT_TIMESTAMP",
+          JSON.stringify(value),
+        );
+      }
+      const saved = s.one(
+        "SELECT value FROM preferences WHERE name='voice'",
+      )?.value;
+      const parsed = saved ? JSON.parse(String(saved)) : defaults;
+      return validOptions(parsed) ? parsed : defaults;
+    }
     case "messages":
       return s.messages(identifier(id), page);
     case "backup":

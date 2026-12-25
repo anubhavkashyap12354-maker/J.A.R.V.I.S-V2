@@ -1,3 +1,6 @@
+import { useVoice } from "./voice/useVoice";
+import { VoiceCenter, VoiceStatus, MicControl } from "./voice/Voice";
+import { displayState } from "./voice/session";
 import { desktop, reconnect, hideWindow } from "./chat/desktop";
 import { Archive } from "./ui/Archive";
 import { selectConversation } from "./chat/client";
@@ -47,9 +50,20 @@ export function App() {
   const empty = !chat.turns.length;
   const hidden = useHidden();
   const latest = chat.turns.at(-1)?.tool;
-  const disabled = chat.busy || connected === false;
+  const last = chat.turns.at(-1);
+  const voice = useVoice(
+    (text) => {
+      setDraft(text);
+      requestAnimationFrame(() => input.current?.focus());
+    },
+    last,
+    connected,
+    archive,
+  );
+  const disabled = chat.busy || connected === false || voice.capturing;
   function command(value: string) {
     if (disabled) return;
+    voice.session.stop();
     showHistory(false);
     if (value.endsWith(" ")) {
       setDraft((old) => value + old.slice(0, limit - value.length));
@@ -58,12 +72,15 @@ export function App() {
   }
   function reset() {
     showHistory(false);
+    voice.session.stop();
     chat.clear();
     clearRemote();
     setDraft("");
     input.current?.focus();
   }
   function send(text: string) {
+    if (voice.capturing) return;
+    voice.session.stop();
     if (connected !== false && chat.submit(text)) {
       setDraft("");
       showHistory(false);
@@ -73,7 +90,7 @@ export function App() {
   const [mode, modeSet] = useState<"main" | "focus" | "expanded">("main");
   const [history, showHistory] = useState(false);
   const [done, settle] = useState(0);
-  const last = chat.turns.at(-1);
+
   useEffect(() => {
     if (last?.phase !== "idle") return;
     const timer = setTimeout(() => settle(last.id), 1800);
@@ -81,14 +98,14 @@ export function App() {
   }, [last]);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !settings && !archive) {
+      if (e.key === "Escape" && !settings && !archive && !voice.panel) {
         if (history) showHistory(false);
         else modeSet("main");
       }
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [settings, history, archive]);
+  }, [settings, history, archive, voice.panel]);
   const [shown, setShown] = useState(0);
   useEffect(() => {
     if (last?.phase !== "idle" || !last.tool) return;
@@ -96,8 +113,13 @@ export function App() {
     return () => clearTimeout(timer);
   }, [last]);
   const base = activity(connected, draft, last, done === last?.id);
-  const state =
+  const taskState =
     base === "success" && last?.tool && shown !== last.id ? "executing" : base;
+  const state = displayState(
+    taskState,
+    voice.snapshot.state,
+    voice.options.muted,
+  );
   const sidebar = prefs.sidebar && mode === "main";
   return (
     <div
@@ -138,7 +160,10 @@ export function App() {
         )}
         <IconButton
           label={mode === "focus" ? "Exit minimal mode" : "Minimal mode"}
-          onClick={() => modeSet(mode === "focus" ? "main" : "focus")}
+          onClick={() => {
+            voice.session.stop();
+            modeSet(mode === "focus" ? "main" : "focus");
+          }}
         >
           <Focus />
         </IconButton>
@@ -147,13 +172,33 @@ export function App() {
             className="archive-open"
             aria-label="Memory Archive"
             disabled={disabled}
-            onClick={() => showArchive(true)}
+            onClick={() => {
+              voice.session.stop();
+              showArchive(true);
+            }}
           >
             <Database />
             <span>Archive</span>
           </button>
         )}
-        <IconButton label="Settings" onClick={() => open(true)}>
+        {!desktop && (
+          <IconButton
+            label="Voice Control Center"
+            onClick={() => {
+              voice.session.stop();
+              voice.show(true);
+            }}
+          >
+            <AudioLines />
+          </IconButton>
+        )}
+        <IconButton
+          label="Settings"
+          onClick={() => {
+            voice.session.stop();
+            open(true);
+          }}
+        >
           <Settings2 />
         </IconButton>
       </header>
@@ -178,9 +223,13 @@ export function App() {
           <Visualizer
             {...{
               state,
+              level: voice.level,
               phase: chat.phase,
               expanded: mode === "expanded",
-              expand: () => modeSet(mode === "expanded" ? "main" : "expanded"),
+              expand: () => {
+                voice.session.stop();
+                modeSet(mode === "expanded" ? "main" : "expanded");
+              },
               paused: hidden || settings || archive,
               quality: prefs.graphics,
               intensity: prefs.intensity,
@@ -238,7 +287,9 @@ export function App() {
                 {[...chat.turns].reverse().map((t) => (
                   <button
                     key={t.id}
-                    disabled={t.prompt.startsWith("/confirm ")}
+                    disabled={
+                      voice.capturing || t.prompt.startsWith("/confirm ")
+                    }
                     onClick={() => {
                       setDraft(t.prompt);
                       showHistory(false);
@@ -269,7 +320,7 @@ export function App() {
                     <button
                       key={label}
                       className="chip"
-                      disabled={connected === false}
+                      disabled={disabled}
                       onClick={() => send(label)}
                     >
                       <Icon />
@@ -287,10 +338,20 @@ export function App() {
               />
             )}{" "}
             <div className="dock">
+              {!voice.panel && <VoiceStatus v={voice} still={prefs.motion} />}
               <div className="composer flex items-center gap-3">
-                <Terminal className="terminal" />
+                {desktop ? (
+                  <Terminal className="terminal" />
+                ) : (
+                  <MicControl
+                    v={voice}
+                    disabled={disabled || !!draft.trim()}
+                    begin={() => showHistory(false)}
+                  />
+                )}
                 <textarea
                   ref={input}
+                  readOnly={voice.capturing}
                   rows={1}
                   aria-label="Message"
                   value={draft}
@@ -325,7 +386,7 @@ export function App() {
                   <IconButton
                     key="send"
                     label="Send message"
-                    disabled={!draft.trim() || connected === false}
+                    disabled={!draft.trim() || disabled}
                     onClick={() => send(draft)}
                   >
                     <ArrowUp />
@@ -367,6 +428,7 @@ export function App() {
           }}
         />
       )}
+      {voice.panel && <VoiceCenter v={voice} still={prefs.motion} />}
       {settings && (
         <Settings
           prefs={prefs}

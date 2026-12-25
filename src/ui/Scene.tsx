@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as T from "three";
 import { adapt, levels, states, type Quality, type Activity } from "./activity";
 export type SceneProps = {
+  level?: { current: number };
   state: Activity;
   quality: Quality;
   paused: boolean;
@@ -175,6 +176,7 @@ function cloud(count: number) {
   return [points, links, outer].map((array) => new Float32Array(array));
 }
 function Field({
+  level,
   state,
   paused,
   still,
@@ -243,7 +245,10 @@ function Field({
     );
     sphere.current.rotation.y = t * 0.14;
     sphere.current.scale.setScalar(
-      1 + 0.025 * Math.sin(t * 2) + (state === "generating" ? 0.06 : 0),
+      1 +
+        (still ? 0 : (level?.current ?? 0) * 0.28) +
+        0.025 * Math.sin(t * 2) +
+        (state === "generating" ? 0.06 : 0),
     );
     uniforms.clock.value = t;
     uniforms.accent.value.lerp(target, ease);
