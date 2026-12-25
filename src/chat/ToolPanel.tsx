@@ -8,11 +8,14 @@ export function ToolPanel({
   active: boolean;
   command: (value: string) => void;
 }) {
-  const kind = r.id.split(".")[0];
+  const kind = ["remember", "recall"].includes(r.id)
+    ? "memory"
+    : r.id.split(".")[0];
   const task = kind === "task";
   const label =
     (
       {
+        memory: "Memory Archive",
         calc: "Calculator",
         system: "System",
         date: "Calendar",
@@ -78,7 +81,7 @@ export function ToolPanel({
           <button onClick={() => command("/cancel")}>Cancel</button>
         </div>
       )}
-      {r.items && active && (
+      {kind !== "memory" && r.items && active && (
         <div className="actions">
           <button onClick={() => command("/" + kind + " add ")}>
             Add {kind}

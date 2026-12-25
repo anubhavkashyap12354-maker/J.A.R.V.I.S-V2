@@ -68,5 +68,9 @@ export function useChat(provider: Provider) {
     stop();
     setTurns([]);
   }
-  return { turns, phase, busy, submit, stop, clear };
+  function load(list: Turn[]) {
+    stop();
+    setTurns(list.map((t) => ({ ...t, id: ++next.current })));
+  }
+  return { turns, phase, busy, submit, stop, clear, load };
 }

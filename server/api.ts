@@ -1,3 +1,5 @@
+import { Store } from "./store.ts";
+import { archive } from "./archive.ts";
 import { telemetry } from "./telemetry.ts";
 import { route } from "./tools/router.ts";
 import { createServer, type ServerResponse } from "node:http";
@@ -19,9 +21,10 @@ export function makeApi({
   timeout = deadline,
   web = webPort,
   token = "",
+  store = new Store(),
 } = {}) {
   const snapshot = telemetry();
-  const service = new Orchestrator(registry, timeout);
+  const service = new Orchestrator(registry, timeout, store);
   const server = createServer(
     {
       headersTimeout: 5000,
@@ -49,7 +52,12 @@ export function makeApi({
           path === "/api/telemetry" ||
           path === "/api/health" ||
           path === "/api/providers";
-        if (!get && path !== "/api/chat/stream" && path !== "/api/chat/clear")
+        if (
+          !get &&
+          path !== "/api/archive" &&
+          path !== "/api/chat/stream" &&
+          path !== "/api/chat/clear"
+        )
           throw new BadRequest(404);
         if (req.method !== (get ? "GET" : "POST")) throw new BadRequest(405);
         if (get) {
@@ -65,6 +73,10 @@ export function makeApi({
           return;
         }
         const body: unknown = await read(req);
+        if (path === "/api/archive") {
+          json(res, 200, archive(store, service, body, controller.signal));
+          return;
+        }
         if (path === "/api/chat/clear") {
           service.cancel(clearId(body));
           json(res, 200, { cleared: true });
@@ -100,6 +112,7 @@ export function makeApi({
       }
     },
   );
+  server.once("close", () => store.close());
   server.maxConnections = 32;
   server.setTimeout(20000);
   return { server, service };

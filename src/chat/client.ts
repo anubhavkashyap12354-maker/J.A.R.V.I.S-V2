@@ -56,7 +56,10 @@ export async function* decode(body: ReadableStream<Uint8Array>) {
     await reader.cancel().catch(() => {});
   }
 }
-let conversation = crypto.randomUUID();
+let conversation: string = crypto.randomUUID();
+export function selectConversation(id: string) {
+  conversation = id;
+}
 export function clearRemote() {
   const old = conversation;
   conversation = crypto.randomUUID();

@@ -176,7 +176,7 @@ export function Navigation({
             <ChevronRight />
           </button>
         ))}
-        <p className="temporary">Tasks &amp; notes reset on backend restart.</p>
+        <p className="temporary">Tasks &amp; notes are saved locally.</p>
       </nav>
     </aside>
   );

@@ -1,4 +1,16 @@
-# Resume here | Phase 2B recovery paused for administrator review
+# Resume here | Phase 4 browser persistence verified
+
+Working tree based on master acbe696. Preserve new files and screenshots along with tracked edits. No Phase 4 push. Launch npm.cmd run dev from the project root with Node 24.20.0, then open http://127.0.0.1:5173/ and choose Archive. Use /remember followed by non-sensitive text. Tasks, notes and memories now persist across restarts. Save simulated chats is off by default. Earlier temporary-storage statements below describe older versions.
+
+The browser backend uses built-in SQLite 3.53.4 with FTS5. Verified the live file at %LOCALAPPDATA%\JARVIS-V2\data\archive.sqlite (57,344 bytes plus a 512-byte journal at inspection). No packages added. Production build output is 1,342,899 frontend bytes and 60,526 server bytes, a combined increase of 36,077 bytes over Phase 3. The workspace measured 409,983,012 bytes before final documentation. See README for configuration, export, deletion and recovery instructions.
+
+Verification passed with npm.cmd run typecheck, npm.cmd run lint, npm.cmd test (67 tests in eight files including 53 existing), npm.cmd run build, npm.cmd run check:browser and node scripts/check-archive.mjs. Both Edge checks use temporary ports 5174 and 5176. The archive test saved three memories, one task, one note and a conversation, stopped PID 6836, and read them back from PID 14000. Verified search, edits, cancel and confirm deletion, history resumption, backup (57,344 bytes), JSON export (1,548 bytes) and confirmed clearing in the temporary directory. No test records were seeded into production. The lazy Three.js chunk still triggers Vite's size warning.
+
+[Archive 1280×720](screenshots/archive-1280.png) · [Archive 1920×1200](screenshots/archive-1920.png) · [Saved chat](screenshots/archive-history.png)
+
+Phase 2B remains deferred. No native compilation, Windows policy changes or Phase 5 implementation. Consult the recovery record before resuming native work. New browser storage still needs native IPC integration.
+
+## Historical Phase 2B recovery pause
 
 Phase 3 browser checkpoint 39bc3e82fed9d5df81fead721893c0ccfb44c3f2 includes the remaining 32 files. All 53 Vitest tests passed again. No push. Earlier working-tree notes below describe the pre-checkpoint state.
 

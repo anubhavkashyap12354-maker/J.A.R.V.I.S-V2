@@ -1,7 +1,8 @@
 import { Executor } from "./executor.ts";
 import { system, clock } from "./readings.ts";
 import { calculate } from "./calculator.ts";
-import type { Item } from "../../shared/protocol.ts";
+import { Store, safe } from "../store.ts";
+import { registerArchive } from "./memory.ts";
 
 const empty = (arg: string) => !arg;
 const numeric = (arg: string) => /^[1-9]\d{0,14}$/.test(arg);
@@ -16,7 +17,7 @@ const text = (max: number) => (arg: string) =>
   );
 const error = "Unable to complete this operation.";
 const missing = { text: "No matching ID. Check the list.", error: true };
-export function createTools() {
+export function createTools(store = new Store()) {
   const tools = new Executor();
   tools.register({
     id: "calc",
@@ -61,14 +62,38 @@ export function createTools() {
         "System · /system",
         "Tasks · /tasks, /task add TITLE, /task complete ID, /task reopen ID, /task delete ID, /task clear",
         "Notes · /notes, /note add TEXT, /note get ID, /note search WORD, /note delete ID",
-        "Tasks and notes disappear on backend restart. Other conversation uses scripted replies.",
+        "Memory · /remember TEXT, /recall WORD, /memories PAGE, /memory get ID, /memory edit ID TEXT, /forget ID",
+        "Saved locally. Use Memory Archive for management. Conversation is simulated.",
       ].join("\n"),
     }),
   });
   for (const kind of ["task", "note"]) {
     const task = kind === "task";
-    const records = new Map<number, Item>();
-    let next = 1;
+    const table = task ? "tasks" : "notes";
+    const records = {
+      get size() {
+        return store.count(table);
+      },
+      get(id: number) {
+        return store.one("SELECT text FROM " + table + " WHERE id=?", id) as
+          { text: string } | undefined;
+      },
+      values() {
+        return store
+          .all("SELECT * FROM " + table + " ORDER BY id")
+          .map((row) => ({
+            id: Number(row.id),
+            text: String(row.text),
+            ...(task ? { done: !!row.done } : {}),
+          }));
+      },
+      delete(id: number) {
+        return store.run("DELETE FROM " + table + " WHERE id=?", id).changes;
+      },
+      clear() {
+        store.run("DELETE FROM " + table);
+      },
+    };
     const max = task ? 120 : 1000;
     const listing = (query = "") => {
       const items = Array.from(records.values())
@@ -98,23 +123,21 @@ export function createTools() {
         " (1–" +
         max +
         " characters).",
-      valid: (arg) => text(max)(arg) && (!task || !arg.includes("\n")),
+      valid: (arg) =>
+        text(max)(arg) && safe(arg, max) && (!task || !arg.includes("\n")),
       error,
       run: (arg) => {
-        if (records.size >= 20)
+        if (records.size >= store.items)
           return {
             text:
               "Limit reached. Remove an existing " +
               kind +
-              " first (20 maximum).",
+              " first (" +
+              store.items +
+              " maximum).",
             error: true,
           };
-        const id = next++;
-        records.set(id, {
-          id,
-          text: arg.trim(),
-          ...(task ? { done: false } : {}),
-        });
+        const id = store.add(table, arg.trim());
         return {
           ...listing(),
           text: (task ? "Task" : "Note") + " #" + id + " added.",
@@ -166,7 +189,11 @@ export function createTools() {
           run: (arg) => {
             const item = records.get(Number(arg));
             if (!item) return missing;
-            item.done = verb === "complete";
+            store.run(
+              "UPDATE tasks SET done=?,updated=CURRENT_TIMESTAMP WHERE id=?",
+              Number(verb === "complete"),
+              Number(arg),
+            );
             return listing();
           },
         });
@@ -206,5 +233,6 @@ export function createTools() {
       });
     }
   }
+  registerArchive(tools, store);
   return tools;
 }

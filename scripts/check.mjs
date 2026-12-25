@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 await mkdir("docs/screenshots", { recursive: true });
 import { start } from "./local.mjs";
-const server = await start("both", 5174, 5176);
+const server = await start("both", 5174, 5176, undefined, ":memory:");
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage();

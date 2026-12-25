@@ -14,11 +14,32 @@ for (const id of [
   "note.get",
   "note.search",
   "help",
+  "memory.list",
+  "memory.get",
+  "recall",
 ])
   policy.set(id, "read");
-for (const id of ["task.add", "task.complete", "task.reopen", "note.add"])
+for (const id of [
+  "remember",
+  "memory.edit",
+  "memory.label",
+  "task.edit",
+  "note.edit",
+  "task.add",
+  "task.complete",
+  "task.reopen",
+  "note.add",
+])
   policy.set(id, "write");
-for (const id of ["task.clear", "task.delete", "note.delete"])
+for (const id of [
+  "memory.delete",
+  "conversation.delete",
+  "history.clear",
+  "archive.clear",
+  "task.clear",
+  "task.delete",
+  "note.delete",
+])
   policy.set(id, "confirm");
 type Output = Omit<ToolResult, "id" | "challenge">;
 type Definition = {

@@ -1,3 +1,4 @@
+import { production, Store } from "../server/store.ts";
 import { createServer } from "vite";
 import { randomUUID } from "node:crypto";
 import { makeApi, listen } from "../server/api.ts";
@@ -8,11 +9,18 @@ export async function start(
   web = webPort,
   port = apiPort,
   pairing,
+  database,
 ) {
   const token = mode === "both" ? randomUUID() : pairing;
   if (!token || !/^[0-9a-f-]{36}$/.test(token))
     throw Error("Debug pairing required");
-  const api = makeApi({ web, token });
+  const create = () =>
+    makeApi({
+      web,
+      token,
+      store: mode === "web" || database ? new Store(database) : production(),
+    });
+  let api = create();
   let vite;
   async function stopApi() {
     if (!api.server.listening) return;
@@ -116,8 +124,13 @@ export async function start(
     return {
       close,
       stopApi,
-      restart: () => listen(api.server, port),
-      service: api.service,
+      restart: () => {
+        api = create();
+        return listen(api.server, port);
+      },
+      get service() {
+        return api.service;
+      },
     };
   } catch (e) {
     await close();

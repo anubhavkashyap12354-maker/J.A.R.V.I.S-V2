@@ -38,3 +38,8 @@ src-tauri/binaries/
 *launch-token*
 *.secret
 *.secrets.*
+*.sqlite-*
+*.db-*
+*.sqlite3*
+jarvis-export.json*
+jarvis-backup.*

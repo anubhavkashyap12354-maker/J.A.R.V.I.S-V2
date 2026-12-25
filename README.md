@@ -1,10 +1,10 @@
-# J.A.R.V.I.S. V2 | Phase 3 browser Mission Control
+# J.A.R.V.I.S. V2 | Phase 4 browser Mission Control
 
-Mission Control runs local commands and streams scripted conversation from a Node.js backend. Routing is deterministic. No model, external service, database or billing is involved.
+Mission Control runs local commands and streams scripted conversation from a Node.js backend. Routing is deterministic. Storage uses the SQLite engine included with Node 24. No model, external service or billing is involved.
 
 ## Mission Control
 
-Drag the core or focus it and use the arrow keys. Expand it from the panel corner or use minimal mode in the header for conversation alone. Escape restores the workspace. Settings controls the graphics ceiling and motion. Command history restores text for review before submission. Tasks and notes live in backend memory and reset on restart.
+Drag the core or focus it and use the arrow keys. Expand it from the panel corner or use minimal mode in the header for conversation alone. Escape restores the workspace. Settings controls the graphics ceiling and motion. Command history restores text for review before submission. Tasks, notes and explicitly saved memories persist locally. Open Archive in the header to manage them.
 
 Start with /help. See [verification and screenshots](docs/progress.md) and [architecture](docs/architecture.md). Native compilation, execution and installer generation remain deferred under Windows Application Control. Use the browser workflow below.
 
@@ -35,7 +35,35 @@ Percent divides the preceding value by 100. Use 200 * 1.1 for a 10% increase. Ca
 
 Enter sends, Shift+Enter inserts a line, Stop interrupts streaming. Settings adjusts motion and sidebar visibility. Chat reset, trash and New chat clear the transcript. Historical results are snapshots. Only the newest result has management controls.
 
-**Temporary storage** is shared across tabs of this backend. Tasks and notes survive chat resets and browser reloads. Stopping the backend loses both. Each list holds 20 entries. Task titles are limited to 120 UTF-16 units, notes to 1,000 and search terms to 120. Read a note for its full text. Deletion and bulk clearing require Confirm within 60 seconds. Choose Cancel to keep the data. Earlier snapshots may still be visible until you reset the chat.
+**Local storage** is shared across tabs of this backend and survives restarts. Each list holds 20 entries. Task titles are limited to 120 UTF-16 units, notes to 1,000 and search terms to 120. Read a note for its full text. Deletion and bulk clearing require Confirm within 60 seconds. Choose Cancel to keep the data. Earlier snapshots may still be visible until you reset the chat.
+
+## Memory Archive
+
+Use **Archive** in the header to browse the four collections. Search matches text, memory categories and tags. Edit changes the text. Labels takes a category and comma-separated tags separated by a vertical bar. Duplicate memories ignore case and repeated spaces.
+
+| Action | Command |
+|---|---|
+| Save an explicit memory | `/remember Prefer metric units` |
+| Find or list | `/recall metric` or `/memories 2` |
+| Read or edit | `/memory get 1` or `/memory edit 1 Use metric units` |
+| Label | `/memory label 1 Preferences\|units, distance` |
+| Request deletion | `/forget 1` |
+| Edit existing records | `/task edit 1 Review drawings` or `/note edit 1 Blue ocean` |
+| Request bulk deletion | `/history clear` or `/archive clear` |
+
+**Save simulated chats** starts off. Switch it on to save future simulated exchanges. Use New chat to start a separate conversation. Its first eligible prompt supplies the title. In Conversations choose View conversation, Older or Newer, then Resume chat for the latest ten exchanges. Chat reset and trash clear the visible session. Delete saved conversations separately in Archive. Disabling history keeps existing conversations. History never turns scripted chat into a reasoning system. Tool prompts and tool output are omitted. When history reaches its limit, clear old conversations or disable saving.
+
+**Privacy.** Avoid entering credentials or private details. Common secret patterns are filtered on save, but arbitrary sensitive information cannot be identified reliably. Database, backup and JSON files are unencrypted. Other people with access to the Windows profile may read them.
+
+### Storage and recovery
+
+The default directory is `%LOCALAPPDATA%\JARVIS-V2\data`. Archive displays sizes. **Create backup** validates a consistent SQLite snapshot before replacing `jarvis-backup.sqlite`. **Export JSON** replaces `jarvis-export.json` with a readable copy of the six tables. Move copies to a trusted private location before repeating if you need older versions. Confirmed Clear stored data clears the live database including preferences. Separately remove any backups and exports you no longer need. SQLite may reuse freed pages without reducing the file size.
+
+To recover from a known-good local backup, stop the backend cleanly, preserve the entire existing directory, and copy the backup into a new empty private folder as `archive.sqlite`. Set `$env:JARVIS_DATA_DIR` to that folder's absolute path before starting the backend. Startup verifies schema, integrity and foreign keys. Keep the original until you have verified recovery. JSON is for inspection and portability.
+
+Optional process environment limits before launch are `JARVIS_DB_MIB` (64, range 1–256), `JARVIS_RECORDS` (2000 per collection for memories and messages, maximum 10000, two messages per turn), and `JARVIS_ITEMS` (20 each for tasks and notes, range 1–20). Use one backend per directory. Keep storage outside repositories.
+
+Run `node scripts/check-archive.mjs` with Edge and ports 5174 and 5176 free for the isolated two-process persistence test.
 
 ## npm scripts
 
@@ -51,7 +79,7 @@ Run npm.cmd run followed by the script name.
 | preview | Static frontend only, no API proxy |
 | format | Prettier |
 
-See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Native packaging is blocked by Windows Application Control. Persistent memory, 3D, voice, research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
+See [architecture](docs/architecture.md) and [checkpoint](docs/progress.md). Native packaging is blocked by Windows Application Control. Voice, research and specialist agents are deferred. Live inference requires separate approval and an eligible provider.
 
 
 ## Native Windows work | Phase 2B

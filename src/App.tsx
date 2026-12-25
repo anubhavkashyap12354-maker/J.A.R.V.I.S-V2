@@ -1,5 +1,7 @@
 import { desktop, reconnect, hideWindow } from "./chat/desktop";
-import { PanelBottomClose } from "lucide-react";
+import { Archive } from "./ui/Archive";
+import { selectConversation } from "./chat/client";
+import { Database, PanelBottomClose } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   ArrowUp,
@@ -38,6 +40,7 @@ export function App() {
   const chat = useChat(stream);
   const connected = useConnection();
   const [prefs, change] = useState(defaults);
+  const [archive, showArchive] = useState(false);
   const [settings, open] = useState(false);
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -78,14 +81,14 @@ export function App() {
   }, [last]);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !settings) {
+      if (e.key === "Escape" && !settings && !archive) {
         if (history) showHistory(false);
         else modeSet("main");
       }
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [settings, history]);
+  }, [settings, history, archive]);
   const [shown, setShown] = useState(0);
   useEffect(() => {
     if (last?.phase !== "idle" || !last.tool) return;
@@ -139,6 +142,17 @@ export function App() {
         >
           <Focus />
         </IconButton>
+        {!desktop && (
+          <button
+            className="archive-open"
+            aria-label="Memory Archive"
+            disabled={disabled}
+            onClick={() => showArchive(true)}
+          >
+            <Database />
+            <span>Archive</span>
+          </button>
+        )}
         <IconButton label="Settings" onClick={() => open(true)}>
           <Settings2 />
         </IconButton>
@@ -167,7 +181,7 @@ export function App() {
               phase: chat.phase,
               expanded: mode === "expanded",
               expand: () => modeSet(mode === "expanded" ? "main" : "expanded"),
-              paused: hidden || settings,
+              paused: hidden || settings || archive,
               quality: prefs.graphics,
               intensity: prefs.intensity,
               still: prefs.motion,
@@ -340,6 +354,19 @@ export function App() {
           </section>
         )}
       </main>{" "}
+      {archive && (
+        <Archive
+          close={() => showArchive(false)}
+          reset={reset}
+          load={(id, turns) => {
+            reset();
+            selectConversation(id);
+            chat.load(turns);
+            modeSet("main");
+            showArchive(false);
+          }}
+        />
+      )}
       {settings && (
         <Settings
           prefs={prefs}

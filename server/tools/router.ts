@@ -7,7 +7,14 @@ export function route(text: string): Command | null {
   if (slash) {
     const name = slash[1].toLowerCase(),
       arg = (slash[2] ?? "").trim();
-    if (name === "task" || name === "note") {
+    if (name === "forget") return cmd("memory.delete", arg);
+    if (name === "memories") return cmd("memory.list", arg);
+    if (name === "remember" || name === "recall") return cmd(name, arg);
+    if (
+      ["memory", "conversation", "history", "archive", "task", "note"].includes(
+        name,
+      )
+    ) {
       const [, verb = "", rest = ""] = /^(\S*)(?:\s+([\s\S]*))?$/.exec(arg)!;
       return cmd(
         name +
